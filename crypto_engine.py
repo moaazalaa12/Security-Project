@@ -11,6 +11,7 @@ from Crypto.Cipher import AES
 from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 
+# AES_SETTINGS - Supported modes, key sizes and block size
 SUPPORTED_MODES = ("ECB", "CBC", "CTR")
 SUPPORTED_KEY_SIZES = (16, 24, 32)  # In bytes: 128-bit, 192-bit, 256-bit
 BLOCK_SIZE = AES.block_size         # 16 bytes
@@ -18,6 +19,7 @@ IV_SIZE_CBC = 16                    # 16 bytes for CBC
 NONCE_SIZE_CTR = 8                  # 8 bytes for CTR
 
 
+# KEY_GENERATION - Generate a random AES key
 def generate_key(key_size_bytes: int = 32) -> bytes:
     """
     Generate a cryptographically secure random AES key.
@@ -33,6 +35,7 @@ def generate_key(key_size_bytes: int = 32) -> bytes:
     return get_random_bytes(key_size_bytes)
 
 
+# IV_NONCE_GENERATION - Generate CBC IV or CTR nonce
 def generate_iv_or_nonce(mode: str) -> bytes:
     """
     Generate a cryptographically secure random IV or Nonce based on mode.
@@ -51,6 +54,7 @@ def generate_iv_or_nonce(mode: str) -> bytes:
         raise ValueError(f"Unsupported AES mode: {mode}. Must be one of {SUPPORTED_MODES}.")
 
 
+# KEY_VALIDATION - Decode and validate the hex key
 def validate_key_hex(key_hex: str) -> bytes:
     """
     Strictly validate and decode a hexadecimal AES key string.
@@ -76,6 +80,7 @@ def validate_key_hex(key_hex: str) -> bytes:
     return key_bytes
 
 
+# IV_NONCE_VALIDATION - Decode and validate IV or nonce
 def validate_iv_or_nonce_hex(mode: str, iv_or_nonce_hex: str) -> bytes:
     """
     Validate and decode a hexadecimal IV or Nonce string.
@@ -115,6 +120,7 @@ def validate_iv_or_nonce_hex(mode: str, iv_or_nonce_hex: str) -> bytes:
         raise ValueError(f"Unsupported AES mode: {mode}")
 
 
+# ENCRYPTION - Main AES encryption function
 def encrypt_bytes(
     plaintext: bytes,
     key: bytes,
@@ -139,35 +145,48 @@ def encrypt_bytes(
         raise ValueError(f"Unsupported AES mode: '{mode}'. Must be one of {SUPPORTED_MODES}.")
 
     try:
+        # ECB_ENCRYPTION - ECB mode
         if normalized_mode == "ECB":
             # ECB mode uses PKCS7 padding
+            # PADDING - Add PKCS#7 padding to 16-byte blocks
             padded_data = pad(plaintext, BLOCK_SIZE, style="pkcs7")
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_ECB)
+            # ENCRYPT_CALL - Perform actual encryption
             ciphertext = cipher.encrypt(padded_data)
             return ciphertext, b""
 
+        # CBC_ENCRYPTION - CBC mode
         elif normalized_mode == "CBC":
             # CBC mode uses 16-byte IV and PKCS7 padding
             if iv_or_nonce is None or len(iv_or_nonce) == 0:
+                # CBC_IV_GENERATION - Generate random IV if not supplied
                 iv = get_random_bytes(IV_SIZE_CBC)
             else:
                 if len(iv_or_nonce) != IV_SIZE_CBC:
                     raise ValueError(f"CBC mode IV must be exactly {IV_SIZE_CBC} bytes, got {len(iv_or_nonce)} bytes.")
                 iv = iv_or_nonce
+            # PADDING - Add PKCS#7 padding to 16-byte blocks
             padded_data = pad(plaintext, BLOCK_SIZE, style="pkcs7")
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_CBC, iv=iv)
+            # ENCRYPT_CALL - Perform actual encryption
             ciphertext = cipher.encrypt(padded_data)
             return ciphertext, iv
 
+        # CTR_ENCRYPTION - CTR mode
         elif normalized_mode == "CTR":
             # CTR stream mode: NO padding, 8-byte Nonce
             if iv_or_nonce is None or len(iv_or_nonce) == 0:
+                # CTR_NONCE_GENERATION - Generate random nonce if not supplied
                 nonce = get_random_bytes(NONCE_SIZE_CTR)
             else:
                 if len(iv_or_nonce) != NONCE_SIZE_CTR:
                     raise ValueError(f"CTR mode Nonce must be exactly {NONCE_SIZE_CTR} bytes, got {len(iv_or_nonce)} bytes.")
                 nonce = iv_or_nonce
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_CTR, nonce=nonce)
+            # ENCRYPT_CALL - Perform actual encryption without padding
             ciphertext = cipher.encrypt(plaintext)
             return ciphertext, nonce
 
@@ -180,6 +199,7 @@ def encrypt_bytes(
         raise ValueError(f"Encryption failed: {e}") from e
 
 
+# DECRYPTION - Main AES decryption function
 def decrypt_bytes(
     ciphertext: bytes,
     key: bytes,
@@ -207,14 +227,18 @@ def decrypt_bytes(
         return b""
 
     try:
+        # ECB_DECRYPTION - ECB mode
         if normalized_mode == "ECB":
             if len(ciphertext) % BLOCK_SIZE != 0:
                 raise ValueError(
                     f"ECB ciphertext length ({len(ciphertext)} bytes) is not a multiple of AES block size ({BLOCK_SIZE})."
                 )
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_ECB)
+            # DECRYPT_CALL - Perform actual decryption
             decrypted_padded = cipher.decrypt(ciphertext)
             try:
+                # UNPADDING - Remove and validate PKCS#7 padding
                 plaintext = unpad(decrypted_padded, BLOCK_SIZE, style="pkcs7")
             except ValueError as e:
                 raise ValueError(
@@ -222,6 +246,7 @@ def decrypt_bytes(
                 ) from e
             return plaintext
 
+        # CBC_DECRYPTION - CBC mode
         elif normalized_mode == "CBC":
             if iv_or_nonce is None or len(iv_or_nonce) != IV_SIZE_CBC:
                 raise ValueError(
@@ -231,9 +256,12 @@ def decrypt_bytes(
                 raise ValueError(
                     f"CBC ciphertext length ({len(ciphertext)} bytes) is not a multiple of AES block size ({BLOCK_SIZE})."
                 )
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_CBC, iv=iv_or_nonce)
+            # DECRYPT_CALL - Perform actual decryption
             decrypted_padded = cipher.decrypt(ciphertext)
             try:
+                # UNPADDING - Remove and validate PKCS#7 padding
                 plaintext = unpad(decrypted_padded, BLOCK_SIZE, style="pkcs7")
             except ValueError as e:
                 raise ValueError(
@@ -241,12 +269,15 @@ def decrypt_bytes(
                 ) from e
             return plaintext
 
+        # CTR_DECRYPTION - CTR mode
         elif normalized_mode == "CTR":
             if iv_or_nonce is None or len(iv_or_nonce) != NONCE_SIZE_CTR:
                 raise ValueError(
                     f"CTR mode requires a valid 8-byte Nonce. Got {len(iv_or_nonce) if iv_or_nonce else 0} bytes."
                 )
+            # AES_CIPHER_INIT - Create the AES cipher for this mode
             cipher = AES.new(key, AES.MODE_CTR, nonce=iv_or_nonce)
+            # DECRYPT_CALL - Perform actual decryption without padding
             plaintext = cipher.decrypt(ciphertext)
             return plaintext
 
