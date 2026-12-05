@@ -1,10 +1,3 @@
-"""
-main.py
-=======
-Clean application entry point for the AES Image Encryption & Decryption suite.
-Course Project: SCE 422e • Security Engineering.
-"""
-
 import sys
 import os
 

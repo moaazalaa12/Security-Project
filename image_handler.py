@@ -1,10 +1,3 @@
-"""
-image_handler.py
-================
-Lossless image processing, normalization, and PNG metadata handling for AES Image Cipher.
-Preserves viewable image structures while storing encryption metadata in PNG text chunks.
-"""
-
 from typing import Tuple, Optional, Dict, Any
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo

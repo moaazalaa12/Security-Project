@@ -1,13 +1,3 @@
-"""
-gui.py
-======
-Modern CustomTkinter desktop interface for AES Image Encryption & Decryption.
-Provides interactive ECB, CBC, and CTR visual analysis, key management,
-lossless round-trip verification, background worker responsiveness,
-responsive 50/50 and stacked preview layouts, full-featured zoom inspector,
-and smooth Drag & Drop file loading with TkinterDnD integration.
-"""
-
 import os
 import time
 import threading

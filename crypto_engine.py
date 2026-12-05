@@ -1,11 +1,3 @@
-"""
-crypto_engine.py
-================
-Pure AES cryptographic engine for image encryption & decryption.
-Supports ECB, CBC, and CTR modes with selectable key sizes (128, 192, 256 bits).
-No UI or PIL dependencies.
-"""
-
 from typing import Tuple, Optional
 from Crypto.Cipher import AES
 from Crypto.Random import get_random_bytes
@@ -227,18 +219,18 @@ def decrypt_bytes(
         return b""
 
     try:
-        # ECB_DECRYPTION - ECB mode
+        # ECB_DECRYPTION
         if normalized_mode == "ECB":
             if len(ciphertext) % BLOCK_SIZE != 0:
                 raise ValueError(
                     f"ECB ciphertext length ({len(ciphertext)} bytes) is not a multiple of AES block size ({BLOCK_SIZE})."
                 )
-            # AES_CIPHER_INIT - Create the AES cipher for this mode
+            # AES_CIPHER_INIT
             cipher = AES.new(key, AES.MODE_ECB)
             # DECRYPT_CALL - Perform actual decryption
             decrypted_padded = cipher.decrypt(ciphertext)
             try:
-                # UNPADDING - Remove and validate PKCS#7 padding
+                # UNPADDING
                 plaintext = unpad(decrypted_padded, BLOCK_SIZE, style="pkcs7")
             except ValueError as e:
                 raise ValueError(
@@ -261,7 +253,7 @@ def decrypt_bytes(
             # DECRYPT_CALL - Perform actual decryption
             decrypted_padded = cipher.decrypt(ciphertext)
             try:
-                # UNPADDING - Remove and validate PKCS#7 padding
+                # UNPADDING
                 plaintext = unpad(decrypted_padded, BLOCK_SIZE, style="pkcs7")
             except ValueError as e:
                 raise ValueError(
@@ -275,9 +267,9 @@ def decrypt_bytes(
                 raise ValueError(
                     f"CTR mode requires a valid 8-byte Nonce. Got {len(iv_or_nonce) if iv_or_nonce else 0} bytes."
                 )
-            # AES_CIPHER_INIT - Create the AES cipher for this mode
+            # AES_CIPHER_INIT
             cipher = AES.new(key, AES.MODE_CTR, nonce=iv_or_nonce)
-            # DECRYPT_CALL - Perform actual decryption without padding
+            # DECRYPT_CALL
             plaintext = cipher.decrypt(ciphertext)
             return plaintext
 
